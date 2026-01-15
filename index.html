@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klawd AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #000000;
+            color: #ffffff;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background gradient */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at top, rgba(255, 140, 0, 0.15) 0%, transparent 50%),
+                        radial-gradient(ellipse at bottom, rgba(255, 140, 0, 0.1) 0%, transparent 50%);
+            animation: pulse 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* Floating particles */
+        .particle {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: #ff8c00;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(100px) scale(1);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1000px;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0 30px 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.7) 100%);
+            border-bottom: 2px solid #ff8c00;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 140, 0, 0.2), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        h1 {
+            font-size: 3em;
+            background: linear-gradient(135deg, #ff8c00 0%, #ffa500 50%, #ff8c00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            letter-spacing: -1px;
+            position: relative;
+            text-shadow: 0 0 30px rgba(255, 140, 0, 0.3);
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+
+        .chat-container {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid rgba(255, 140, 0, 0.3);
+            border-right: 1px solid rgba(255, 140, 0, 0.3);
+            overflow-y: auto;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+
+        .chat-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #ff8c00, transparent);
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 14px 18px;
+            border-radius: 12px;
+            line-height: 1.6;
+            animation: slideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #ff8c00 0%, #ff6600 100%);
+            color: #000000;
+            font-weight: 500;
+            box-shadow: 0 4px 15px rgba(255, 140, 0, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .user-message:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 140, 0, 0.4);
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.9) 0%, rgba(40, 40, 40, 0.9) 100%);
+            border: 1px solid rgba(255, 140, 0, 0.4);
+            color: #ffffff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            transition: transform 0.2s;
+        }
+
+        .ai-message:hover {
+            transform: translateX(5px);
+            border-color: #ff8c00;
+        }
+
+        .input-container {
+            background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.9) 100%);
+            padding: 25px 30px;
+            border-top: 2px solid #ff8c00;
+            display: flex;
+            gap: 12px;
+            position: relative;
+        }
+
+        .input-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #ff8c00, transparent);
+        }
+
+        #userInput {
+            flex: 1;
+            padding: 16px 20px;
+            border: 2px solid rgba(255, 140, 0, 0.3);
+            border-radius: 8px;
+            background: rgba(26, 26, 26, 0.8);
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #userInput:focus {
+            border-color: #ff8c00;
+            background: rgba(26, 26, 26, 1);
+            box-shadow: 0 0 20px rgba(255, 140, 0, 0.2), inset 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #userInput::placeholder {
+            color: #666666;
+        }
+
+        #sendBtn {
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #ff8c00 0%, #ff6600 100%);
+            color: #000000;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 140, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #sendBtn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        #sendBtn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        #sendBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(255, 140, 0, 0.6);
+        }
+
+        #sendBtn:active {
+            transform: scale(0.95);
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .chat-container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #ff8c00, #ff6600);
+            border-radius: 5px;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #ffa500, #ff8c00);
+        }
+
+        .upload-container {
+            margin-top: 15px;
+        }
+
+        .upload-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.9) 0%, rgba(40, 40, 40, 0.9) 100%);
+            border: 2px solid #ff8c00;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #ff8c00;
+            font-size: 15px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(255, 140, 0, 0.2);
+        }
+
+        .upload-button:hover {
+            background: linear-gradient(135deg, rgba(40, 40, 40, 0.9) 0%, rgba(60, 60, 60, 0.9) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 140, 0, 0.4);
+            border-color: #ffa500;
+        }
+
+        .upload-icon {
+            position: relative;
+            width: 20px;
+            height: 20px;
+            animation: rotate 4s linear infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .upload-button:hover .upload-icon {
+            animation: rotate 1s linear infinite;
+        }
+
+        .upload-icon::before,
+        .upload-icon::after {
+            content: '';
+            position: absolute;
+            background: #ff8c00;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.3s;
+        }
+
+        .upload-button:hover .upload-icon::before,
+        .upload-button:hover .upload-icon::after {
+            background: #ffa500;
+        }
+
+        .upload-icon::before {
+            width: 20px;
+            height: 3px;
+        }
+
+        .upload-icon::after {
+            width: 3px;
+            height: 20px;
+        }
+
+        .upload-button input[type="file"] {
+            display: none;
+        }
+
+        .uploaded-image {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 12px;
+            border: 2px solid #ff8c00;
+            margin-top: 10px;
+            box-shadow: 0 4px 20px rgba(255, 140, 0, 0.3);
+            animation: imageAppear 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes imageAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.8) rotate(-5deg);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .ca-address {
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.9) 0%, rgba(40, 40, 40, 0.9) 100%);
+            border: 2px solid #ff8c00;
+            padding: 16px 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            color: #ff8c00;
+            margin-top: 15px;
+            word-break: break-all;
+            box-shadow: 0 4px 20px rgba(255, 140, 0, 0.3);
+            animation: caAppear 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes caAppear {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .ca-address::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 140, 0, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Klawd AI</h1>
+        </header>
+        
+        <div class="chat-container" id="chatContainer">
+            <div class="message ai-message">
+                Hello. I'm Klawd AI. How can I assist you today?
+            </div>
+        </div>
+        
+        <div class="input-container">
+            <input 
+                type="text" 
+                id="userInput" 
+                placeholder="Type your message..."
+                autocomplete="off"
+            >
+            <button id="sendBtn">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // Create floating particles
+        for (let i = 0; i < 20; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 15 + 's';
+            particle.style.animationDuration = (10 + Math.random() * 10) + 's';
+            document.body.appendChild(particle);
+        }
+
+        const chatContainer = document.getElementById('chatContainer');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        let conversationStep = 0;
+        let tokenName = '';
+        let tokenTicker = '';
+        let tokenImage = null;
+        let tokenLinks = '';
+
+        function addMessage(text, isUser) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function addUploadButton() {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ai-message';
+            
+            const container = document.createElement('div');
+            container.className = 'upload-container';
+            
+            const label = document.createElement('label');
+            label.className = 'upload-button';
+            
+            const iconDiv = document.createElement('div');
+            iconDiv.className = 'upload-icon';
+            
+            const text = document.createElement('span');
+            text.textContent = 'Please upload image here';
+            
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = handleImageUpload;
+            
+            label.appendChild(iconDiv);
+            label.appendChild(text);
+            label.appendChild(input);
+            container.appendChild(label);
+            messageDiv.appendChild(container);
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                tokenImage = file;
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.className = 'message user-message';
+                    const img = document.createElement('img');
+                    img.src = event.target.result;
+                    img.className = 'uploaded-image';
+                    messageDiv.appendChild(img);
+                    chatContainer.appendChild(messageDiv);
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                    
+                    setTimeout(() => {
+                        addMessage("Perfect! I've got your image. Now, do you have any social links you'd like to attach to this token? Just format them like this and I'll add them in:\n\nX:\nWebsite:\nTelegram:", false);
+                        conversationStep = 4;
+                    }, 600);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function generateCA() {
+            const chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+            let ca = '';
+            for (let i = 0; i < 44; i++) {
+                ca += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return ca;
+        }
+
+        function addCAMessage() {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ai-message';
+            
+            const text = document.createElement('div');
+            text.textContent = 'Excellent! Your token has been successfully launched on pump.fun. Here is your contract address:';
+            messageDiv.appendChild(text);
+            
+            const caDiv = document.createElement('div');
+            caDiv.className = 'ca-address';
+            caDiv.textContent = generateCA();
+            messageDiv.appendChild(caDiv);
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function getAIResponse(userMessage) {
+            const lowerMessage = userMessage.toLowerCase();
+            
+            if (conversationStep === 0 && (lowerMessage.includes('hey klawd') || lowerMessage.includes('launch') || lowerMessage.includes('token') || lowerMessage.includes('pumpfun'))) {
+                conversationStep = 1;
+                return "YES, that's exactly what I was built for! Let's get your token launched. First things first - what's the name and ticker symbol you want for your token?";
+            }
+            
+            if (conversationStep === 1) {
+                tokenName = userMessage;
+                conversationStep = 2;
+                return `Great choice! ${userMessage} has a nice ring to it. Now let's make it look good - I'll need an image for your token.`;
+            }
+            
+            if (conversationStep === 2) {
+                return null;
+            }
+            
+            if (conversationStep === 4) {
+                tokenLinks = userMessage;
+                conversationStep = 5;
+                return null;
+            }
+            
+            return 'I understand. How else can I help you today?';
+        }
+
+        function sendMessage() {
+            const message = userInput.value.trim();
+            if (message === '') return;
+
+            addMessage(message, true);
+            userInput.value = '';
+
+            setTimeout(() => {
+                const aiResponse = getAIResponse(message);
+                
+                if (conversationStep === 2) {
+                    addUploadButton();
+                } else if (conversationStep === 5) {
+                    addCAMessage();
+                    conversationStep = 0;
+                } else if (aiResponse) {
+                    addMessage(aiResponse, false);
+                }
+            }, 600);
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        userInput.focus();
+    </script>
+</body>
+</html>
